@@ -13,6 +13,35 @@ import type {
 
 const BASE_URL = 'https://dummyjson.com';
 
+/**
+ * Testing aid for the race-condition scenario (checklist #4).
+ * Set VITE_RANDOM_DELAY=true in .env.local to delay every request by a
+ * random 0.3–2.5 s, so responses can arrive out of order. Off by default.
+ * Because this file is shared, both phases get exactly the same delays.
+ */
+const RANDOM_DELAY = import.meta.env.VITE_RANDOM_DELAY === 'true';
+
+function randomDelay(signal?: AbortSignal | null): Promise<void> {
+  const ms = 300 + Math.random() * 2200;
+
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const timer = setTimeout(resolve, ms);
+    // If the caller cancels during the delay, stop waiting straight away.
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      },
+      { once: true }
+    );
+  });
+}
+
 /** Thrown for any non-2xx response, so callers can show the status. */
 export class ApiError extends Error {
   readonly status: number;
@@ -31,6 +60,10 @@ export class ApiError extends Error {
  * rejected promise as an error, so both phases get error handling for free.
  */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (RANDOM_DELAY) {
+    await randomDelay(init?.signal);
+  }
+
   const res = await fetch(`${BASE_URL}${path}`, init);
 
   if (!res.ok) {
