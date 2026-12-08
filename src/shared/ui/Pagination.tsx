@@ -6,7 +6,10 @@ interface PaginationProps {
 }
 
 export function Pagination({ page, totalPages, onPageChange, disabled = false }: PaginationProps) {
-  if (totalPages <= 1) return null;
+  // Hide only when there is nothing to navigate. If the current page is past
+  // the end (e.g. page 2 of a 5-item category), keep the controls visible so
+  // the user can get back to a page that has results.
+  if (totalPages <= 1 && page <= 1) return null;
 
   return (
     <nav className="pagination" aria-label="Pagination">
