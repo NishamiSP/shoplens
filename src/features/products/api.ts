@@ -21,7 +21,7 @@ const BASE_URL = 'https://dummyjson.com';
  */
 const RANDOM_DELAY = import.meta.env.VITE_RANDOM_DELAY === 'true';
 
-function randomDelay(signal?: AbortSignal | null): Promise<void> {
+function randomDelay(path: string, signal?: AbortSignal | null): Promise<void> {
   const ms = 300 + Math.random() * 2200;
 
   return new Promise((resolve, reject) => {
@@ -35,6 +35,8 @@ function randomDelay(signal?: AbortSignal | null): Promise<void> {
       'abort',
       () => {
         clearTimeout(timer);
+        // Testing aid: show which request was dropped before it was ever sent.
+        console.info(`[random delay] cancelled before sending: ${path}`);
         reject(signal.reason);
       },
       { once: true }
@@ -61,7 +63,7 @@ export class ApiError extends Error {
  */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (RANDOM_DELAY) {
-    await randomDelay(init?.signal);
+    await randomDelay(path, init?.signal);
   }
 
   const res = await fetch(`${BASE_URL}${path}`, init);
