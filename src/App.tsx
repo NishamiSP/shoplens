@@ -1,10 +1,10 @@
 import { Routes, Route } from 'react-router';
-import UiPreview from './UiPreview';
+import ProductsPage from './pages/ProductsPage';
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<UiPreview />} />
+      <Route path="/" element={<ProductsPage />} />
     </Routes>
   );
 }
